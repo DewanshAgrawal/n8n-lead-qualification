@@ -155,7 +155,7 @@
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.9,
       "position": [
-        -1920,
+        -1880,
         80
       ],
       "id": "bdddc22d-ea6c-463d-9c19-8b08017f0400",
@@ -171,11 +171,25 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
       "typeVersion": 1,
       "position": [
-        -1920,
+        -1880,
         256
       ],
       "id": "82b0e59f-5a90-4a9c-9892-796a11f4467a",
       "name": "Gemini 2.5 Flash (OpenRouter)"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Pick the sales rep for this lead. Edit REPS and the rules to match your team.\nconst REPS = {\n  enterprise: { name: 'Enterprise AE', email: 'enterprise-ae@example.com' },\n  midMarket:  { name: 'Mid-Market AE',  email: 'midmarket-ae@example.com' },\n  smb:        { name: 'SMB Rep',        email: 'smb-rep@example.com' },\n};\n\nconst size = $('Log raw lead').item.json['Company Size'];\nlet segment = 'smb';\nif (size === '200+') segment = 'enterprise';\nelse if (size === '51-200') segment = 'midMarket';\n\nconst rep = REPS[segment];\nreturn { json: { ...$json, segment, assigned_rep: rep.name, rep_email: rep.email } };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1580,
+        80
+      ],
+      "id": "5b0a6f3e-1d2c-4c8e-9a51-7e2f3b9d4c10",
+      "name": "Assign rep"
     },
     {
       "parameters": {
@@ -206,7 +220,9 @@
             "Company Size Tier": "={{ $json.company_size_tier }}",
             "Industry": "={{ $json.industry }}",
             "Score": "={{ $json.score }}",
-            "Reasoning": "={{ $json.reasoning }}"
+            "Reasoning": "={{ $json.reasoning }}",
+            "Assigned Rep": "={{ $json.assigned_rep }}",
+            "Rep Email": "={{ $json.rep_email }}"
           },
           "matchingColumns": [
             "Email"
@@ -220,7 +236,7 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
-        -1584,
+        -1344,
         80
       ],
       "id": "b4d2f5ec-aa8a-42b0-9bbe-3cabfb494070",
@@ -281,7 +297,7 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.4,
       "position": [
-        -1360,
+        -1120,
         80
       ],
       "id": "3b04fc9f-43ca-44d4-83d9-8ff67b8a10c9",
@@ -289,15 +305,15 @@
     },
     {
       "parameters": {
-        "sendTo": "YOUR_ALERT_EMAIL@example.com",
+        "sendTo": "={{ $('Log enriched lead').item.json['Rep Email'] }}",
         "subject": "=🔥 Hot Lead: {{ $('Log enriched lead').item.json.Company }} (Score: {{ $('Log enriched lead').item.json.Score }}/100)",
-        "message": "=<p>New hot lead just came in - score {{ $('Log enriched lead').item.json.Score }}/100.</p>\n<p>\nName: {{ $('Log enriched lead').item.json['First Name'] }} {{ $('Log enriched lead').item.json['Last Name'] }}<br>\nJob Title: {{ $('Log enriched lead').item.json['Job Title'] }}<br>\nCompany: {{ $('Log enriched lead').item.json.Company }}<br>\nCompany Size: {{ $('Log enriched lead').item.json['Company Size Tier'] }}<br>\nEmail: {{ $('Log enriched lead').item.json.Email }}<br>\nPhone: {{ $('Log enriched lead').item.json['Phone Number'] }}\n</p>\n<p><strong>What they're looking for:</strong><br>\n{{ $('Log enriched lead').item.json['What are you looking for?'] }}</p>\n<p><strong>AI Reasoning:</strong><br>\n{{ $('Log enriched lead').item.json.Reasoning }}</p>\n<p><strong>Recommend following up within the hour.</strong></p>",
+        "message": "=<p>Hi {{ $('Log enriched lead').item.json['Assigned Rep'] }},</p>\n<p>New hot lead just came in - score {{ $('Log enriched lead').item.json.Score }}/100.</p>\n<p>\nName: {{ $('Log enriched lead').item.json['First Name'] }} {{ $('Log enriched lead').item.json['Last Name'] }}<br>\nJob Title: {{ $('Log enriched lead').item.json['Job Title'] }}<br>\nCompany: {{ $('Log enriched lead').item.json.Company }}<br>\nCompany Size: {{ $('Log enriched lead').item.json['Company Size Tier'] }}<br>\nEmail: {{ $('Log enriched lead').item.json.Email }}<br>\nPhone: {{ $('Log enriched lead').item.json['Phone Number'] }}\n</p>\n<p><strong>What they're looking for:</strong><br>\n{{ $('Log enriched lead').item.json['What are you looking for?'] }}</p>\n<p><strong>AI Reasoning:</strong><br>\n{{ $('Log enriched lead').item.json.Reasoning }}</p>\n<p><strong>Recommend following up within the hour.</strong></p>",
         "options": {}
       },
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
       "position": [
-        -1136,
+        -896,
         -16
       ],
       "id": "6261a4ea-c0d8-41b7-ad19-03fdc052556f",
@@ -305,15 +321,15 @@
     },
     {
       "parameters": {
-        "sendTo": "YOUR_ALERT_EMAIL@example.com",
+        "sendTo": "={{ $('Log enriched lead').item.json['Rep Email'] }}",
         "subject": "=New lead logged: {{ $('Log enriched lead').item.json.Company }} (Score: {{ $('Log enriched lead').item.json.Score }}/100)",
-        "message": "=<p>New lead added to nurture pipeline - score {{ $('Log enriched lead').item.json.Score }}/100.</p>\n<p>\nName: {{ $('Log enriched lead').item.json['First Name'] }} {{ $('Log enriched lead').item.json['Last Name'] }}<br>\nJob Title: {{ $('Log enriched lead').item.json['Job Title'] }}<br>\nCompany: {{ $('Log enriched lead').item.json.Company }}<br>\nCompany Size: {{ $('Log enriched lead').item.json['Company Size Tier'] }}<br>\nEmail: {{ $('Log enriched lead').item.json.Email }}\n</p>\n<p><strong>What they're looking for:</strong><br>\n{{ $('Log enriched lead').item.json['What are you looking for?'] }}</p>\n<p><strong>AI Reasoning:</strong><br>\n{{ $('Log enriched lead').item.json.Reasoning }}</p>\n<p>No immediate action needed - added to nurture sequence.</p>",
+        "message": "=<p>Hi {{ $('Log enriched lead').item.json['Assigned Rep'] }},</p>\n<p>New lead added to nurture pipeline - score {{ $('Log enriched lead').item.json.Score }}/100.</p>\n<p>\nName: {{ $('Log enriched lead').item.json['First Name'] }} {{ $('Log enriched lead').item.json['Last Name'] }}<br>\nJob Title: {{ $('Log enriched lead').item.json['Job Title'] }}<br>\nCompany: {{ $('Log enriched lead').item.json.Company }}<br>\nCompany Size: {{ $('Log enriched lead').item.json['Company Size Tier'] }}<br>\nEmail: {{ $('Log enriched lead').item.json.Email }}\n</p>\n<p><strong>What they're looking for:</strong><br>\n{{ $('Log enriched lead').item.json['What are you looking for?'] }}</p>\n<p><strong>AI Reasoning:</strong><br>\n{{ $('Log enriched lead').item.json.Reasoning }}</p>\n<p>No immediate action needed - added to nurture sequence.</p>",
         "options": {}
       },
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
       "position": [
-        -1136,
+        -896,
         176
       ],
       "id": "5c548f29-2735-40e0-af2c-091e1de9c303",
@@ -324,7 +340,7 @@
       "type": "n8n-nodes-base.merge",
       "typeVersion": 3.2,
       "position": [
-        -896,
+        -656,
         80
       ],
       "id": "dc17c081-aad7-43ae-97ff-1f77d5cd350c",
@@ -334,13 +350,13 @@
       "parameters": {
         "sendTo": "={{ $('Log enriched lead').item.json.Email }}",
         "subject": "=Thanks for reaching out, {{ $('Log enriched lead').item.json['First Name'] }}!",
-        "message": "=<p>Hi {{ $('Log enriched lead').item.json['First Name'] }},</p>\n<p>Thanks for getting in touch - we've received your message and someone from our team will follow up with you shortly regarding:<br>\n\"{{ $('Log enriched lead').item.json['What are you looking for?'] }}\"</p>\n<p>In the meantime, if anything urgent comes up, feel free to reply directly to this email.</p>\n<p>Best,<br>The Team</p>",
+        "message": "=<p>Hi {{ $('Log enriched lead').item.json['First Name'] }},</p>\n<p>Thanks for getting in touch - we've received your message and {{ $('Log enriched lead').item.json['Assigned Rep'] }} from our team will follow up with you shortly regarding:<br>\n\"{{ $('Log enriched lead').item.json['What are you looking for?'] }}\"</p>\n<p>In the meantime, if anything urgent comes up, feel free to reply directly to this email.</p>\n<p>Best,<br>The Team</p>",
         "options": {}
       },
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
       "position": [
-        -672,
+        -432,
         80
       ],
       "id": "fd5d32e8-c3b7-4227-9614-07fa49a83260",
@@ -374,7 +390,7 @@
       "main": [
         [
           {
-            "node": "Log enriched lead",
+            "node": "Assign rep",
             "type": "main",
             "index": 0
           }
@@ -448,6 +464,17 @@
         [
           {
             "node": "Thank-you email to lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Assign rep": {
+      "main": [
+        [
+          {
+            "node": "Log enriched lead",
             "type": "main",
             "index": 0
           }
