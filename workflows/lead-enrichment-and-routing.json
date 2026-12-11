@@ -1,0 +1,461 @@
+{
+  "name": "Lead Enrichment and Routing",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Lead Form",
+        "formDescription": "Thank you for your enquiry. We'll get in touch with you soon!",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "First Name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Last Name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Company",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Job Title",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Company Size",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "1-10"
+                  },
+                  {
+                    "option": "11-50"
+                  },
+                  {
+                    "option": "51-200"
+                  },
+                  {
+                    "option": "200+"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "What are you looking to solve?",
+              "fieldType": "textarea",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Phone Number"
+            },
+            {
+              "fieldLabel": "How did you hear about us",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "LinkedIn"
+                  },
+                  {
+                    "option": "Instagram"
+                  },
+                  {
+                    "option": "Word of Mouth"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "options": {
+          "respondWithOptions": {
+            "values": {
+              "formSubmittedText": "Thank you for your enquiry. We'll get in touch with you soon!"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        -2336,
+        80
+      ],
+      "id": "42ea3735-05da-4ac9-adcb-f46abe0bf9d5",
+      "name": "Website lead form"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "Lead Enrichment Workflow"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Raw"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "First Name": "={{ $json['First Name'] }}",
+            "Last Name": "={{ $json['Last Name'] }}",
+            "Email": "={{ $json.Email }}",
+            "Company": "={{ $json.Company }}",
+            "Job Title": "={{ $json['Job Title'] }}",
+            "Company Size": "={{ $json['Company Size'] }}",
+            "What are you looking for?": "={{ $json['What are you looking to solve?'] }}",
+            "Phone Number": "={{ $json['Phone Number'] }}",
+            "How did you hear about us?": "={{ $json['How did you hear about us'] }}"
+          },
+          "matchingColumns": [
+            "Email"
+          ],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -2112,
+        80
+      ],
+      "id": "63dd8ac6-73be-4af9-b1b9-fe59551dd750",
+      "name": "Log raw lead"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=First Name: {{ $json['First Name'] }}\nLast Name: {{ $json['Last Name'] }}\nEmail: {{ $json['Email'] }}\nCompany: {{ $json['Company'] }}\nJob Title: {{ $json['Job Title'] }}\nCompany Size: {{ $json['Company Size'] }}\nPhone: {{ $json['Phone Number'] }}\nWhat are you looking for: {{ $json['What are you looking for?'] }}\nHow did you hear about us: {{ $json['How did you hear about us?'] }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are a GTM lead-qualification assistant. Given lead details, infer likely industry and output ONLY valid JSON with keys: industry (string), company_size_tier (string), score (integer 0-100 for buying intent/fit), reasoning (one sentence). No markdown, no code fences, just raw JSON."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        -1920,
+        80
+      ],
+      "id": "bdddc22d-ea6c-463d-9c19-8b08017f0400",
+      "name": "AI enrich and score"
+    },
+    {
+      "parameters": {
+        "model": "google/gemini-2.5-flash",
+        "options": {
+          "responseFormat": "json_object"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        -1920,
+        256
+      ],
+      "id": "82b0e59f-5a90-4a9c-9892-796a11f4467a",
+      "name": "Gemini 2.5 Flash (OpenRouter)"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "Lead Enrichment Workflow"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "YOUR_ENRICHED_TAB_GID",
+          "mode": "list",
+          "cachedResultName": "Enriched"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Email": "={{ $('Log raw lead').item.json.Email }}",
+            "First Name": "={{ $('Log raw lead').item.json['First Name'] }}",
+            "Last Name": "={{ $('Log raw lead').item.json['Last Name'] }}",
+            "Phone Number": "={{ $('Log raw lead').item.json['Phone Number'] }}",
+            "Job Title": "={{ $('Log raw lead').item.json['Job Title'] }}",
+            "Company": "={{ $('Log raw lead').item.json.Company }}",
+            "Company Size": "={{ $('Log raw lead').item.json['Company Size'] }}",
+            "What are you looking for?": "={{ $('Log raw lead').item.json['What are you looking for?'] }}",
+            "Company Size Tier": "={{ $json.company_size_tier }}",
+            "Industry": "={{ $json.industry }}",
+            "Score": "={{ $json.score }}",
+            "Reasoning": "={{ $json.reasoning }}"
+          },
+          "matchingColumns": [
+            "Email"
+          ],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -1584,
+        80
+      ],
+      "id": "b4d2f5ec-aa8a-42b0-9bbe-3cabfb494070",
+      "name": "Log enriched lead"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "7590d04f-0917-40e7-9ce9-b97e26a28f6c",
+                    "leftValue": "={{ $json.Score }}",
+                    "rightValue": 70,
+                    "operator": {
+                      "type": "number",
+                      "operation": "gte"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "88ef84fc-15d2-49ea-ac30-2b8936287cec",
+                    "leftValue": "={{ $json.Score }}",
+                    "rightValue": 70,
+                    "operator": {
+                      "type": "number",
+                      "operation": "lt"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -1360,
+        80
+      ],
+      "id": "3b04fc9f-43ca-44d4-83d9-8ff67b8a10c9",
+      "name": "Hot or nurture?"
+    },
+    {
+      "parameters": {
+        "sendTo": "YOUR_ALERT_EMAIL@example.com",
+        "subject": "=🔥 Hot Lead: {{ $('Log enriched lead').item.json.Company }} (Score: {{ $('Log enriched lead').item.json.Score }}/100)",
+        "message": "=<p>New hot lead just came in - score {{ $('Log enriched lead').item.json.Score }}/100.</p>\n<p>\nName: {{ $('Log enriched lead').item.json['First Name'] }} {{ $('Log enriched lead').item.json['Last Name'] }}<br>\nJob Title: {{ $('Log enriched lead').item.json['Job Title'] }}<br>\nCompany: {{ $('Log enriched lead').item.json.Company }}<br>\nCompany Size: {{ $('Log enriched lead').item.json['Company Size Tier'] }}<br>\nEmail: {{ $('Log enriched lead').item.json.Email }}<br>\nPhone: {{ $('Log enriched lead').item.json['Phone Number'] }}\n</p>\n<p><strong>What they're looking for:</strong><br>\n{{ $('Log enriched lead').item.json['What are you looking for?'] }}</p>\n<p><strong>AI Reasoning:</strong><br>\n{{ $('Log enriched lead').item.json.Reasoning }}</p>\n<p><strong>Recommend following up within the hour.</strong></p>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        -1136,
+        -16
+      ],
+      "id": "6261a4ea-c0d8-41b7-ad19-03fdc052556f",
+      "name": "Hot lead alert"
+    },
+    {
+      "parameters": {
+        "sendTo": "YOUR_ALERT_EMAIL@example.com",
+        "subject": "=New lead logged: {{ $('Log enriched lead').item.json.Company }} (Score: {{ $('Log enriched lead').item.json.Score }}/100)",
+        "message": "=<p>New lead added to nurture pipeline - score {{ $('Log enriched lead').item.json.Score }}/100.</p>\n<p>\nName: {{ $('Log enriched lead').item.json['First Name'] }} {{ $('Log enriched lead').item.json['Last Name'] }}<br>\nJob Title: {{ $('Log enriched lead').item.json['Job Title'] }}<br>\nCompany: {{ $('Log enriched lead').item.json.Company }}<br>\nCompany Size: {{ $('Log enriched lead').item.json['Company Size Tier'] }}<br>\nEmail: {{ $('Log enriched lead').item.json.Email }}\n</p>\n<p><strong>What they're looking for:</strong><br>\n{{ $('Log enriched lead').item.json['What are you looking for?'] }}</p>\n<p><strong>AI Reasoning:</strong><br>\n{{ $('Log enriched lead').item.json.Reasoning }}</p>\n<p>No immediate action needed - added to nurture sequence.</p>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        -1136,
+        176
+      ],
+      "id": "5c548f29-2735-40e0-af2c-091e1de9c303",
+      "name": "Nurture alert"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -896,
+        80
+      ],
+      "id": "dc17c081-aad7-43ae-97ff-1f77d5cd350c",
+      "name": "Either branch"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Log enriched lead').item.json.Email }}",
+        "subject": "=Thanks for reaching out, {{ $('Log enriched lead').item.json['First Name'] }}!",
+        "message": "=<p>Hi {{ $('Log enriched lead').item.json['First Name'] }},</p>\n<p>Thanks for getting in touch - we've received your message and someone from our team will follow up with you shortly regarding:<br>\n\"{{ $('Log enriched lead').item.json['What are you looking for?'] }}\"</p>\n<p>In the meantime, if anything urgent comes up, feel free to reply directly to this email.</p>\n<p>Best,<br>The Team</p>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        -672,
+        80
+      ],
+      "id": "fd5d32e8-c3b7-4227-9614-07fa49a83260",
+      "name": "Thank-you email to lead"
+    }
+  ],
+  "connections": {
+    "Website lead form": {
+      "main": [
+        [
+          {
+            "node": "Log raw lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log raw lead": {
+      "main": [
+        [
+          {
+            "node": "AI enrich and score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI enrich and score": {
+      "main": [
+        [
+          {
+            "node": "Log enriched lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini 2.5 Flash (OpenRouter)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI enrich and score",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log enriched lead": {
+      "main": [
+        [
+          {
+            "node": "Hot or nurture?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hot or nurture?": {
+      "main": [
+        [
+          {
+            "node": "Hot lead alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Nurture alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hot lead alert": {
+      "main": [
+        [
+          {
+            "node": "Either branch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nurture alert": {
+      "main": [
+        [
+          {
+            "node": "Either branch",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Either branch": {
+      "main": [
+        [
+          {
+            "node": "Thank-you email to lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
