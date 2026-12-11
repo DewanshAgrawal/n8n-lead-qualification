@@ -72,7 +72,7 @@ For Google OAuth, the redirect URI in Google Cloud must be exactly `http://local
 
 ## Results
 
-Tested end to end on a local install with Google Sheets, Gmail and OpenRouter connected. Leads from real companies with a clear need scored 85 to 95 and went down the Hot path. Both branches sent the thank-you email.
+Tested end to end on a local install with Google Sheets, Gmail and OpenRouter connected. Leads from real companies with a clear need scored 85 to 95 and went down the Hot path. The Nurture path has not been run with a low-intent lead yet; the test file includes some for that.
 
 ## Limitations
 
