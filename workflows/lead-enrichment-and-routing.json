@@ -179,17 +179,161 @@
     },
     {
       "parameters": {
-        "mode": "runOnceForEachItem",
-        "jsCode": "// Pick the sales rep for this lead. Edit REPS and the rules to match your team.\nconst REPS = {\n  enterprise: { name: 'Enterprise AE', email: 'enterprise-ae@example.com' },\n  midMarket:  { name: 'Mid-Market AE',  email: 'midmarket-ae@example.com' },\n  smb:        { name: 'SMB Rep',        email: 'smb-rep@example.com' },\n};\n\nconst size = $('Log raw lead').item.json['Company Size'];\nlet segment = 'smb';\nif (size === '200+') segment = 'enterprise';\nelse if (size === '51-200') segment = 'midMarket';\n\nconst rep = REPS[segment];\nreturn { json: { ...$json, segment, assigned_rep: rep.name, rep_email: rep.email } };"
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "546e1a0f-6967-4bf8-a5c1-4b925eb898a2",
+                    "leftValue": "={{ $('Log raw lead').item.json['Company Size'] }}",
+                    "rightValue": "200+",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Enterprise"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "f279ff95-232a-4b8f-9cd7-f2f11864bfbd",
+                    "leftValue": "={{ $('Log raw lead').item.json['Company Size'] }}",
+                    "rightValue": "51-200",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Mid-Market"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "SMB"
+        }
       },
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
       "position": [
-        -1580,
+        -1600,
         80
       ],
-      "id": "5b0a6f3e-1d2c-4c8e-9a51-7e2f3b9d4c10",
-      "name": "Assign rep"
+      "id": "bee4dd39-2786-4391-85a1-63352adacfa3",
+      "name": "Route by company size"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e3e67e97-daf1-4be7-ad8b-fe938b976d2b",
+              "name": "assigned_rep",
+              "value": "Enterprise AE",
+              "type": "string"
+            },
+            {
+              "id": "f900adc1-d590-4cd2-bf47-3a3c96224617",
+              "name": "rep_email",
+              "value": "enterprise-ae@example.com",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1360,
+        -100
+      ],
+      "id": "04044318-e281-4f82-b205-397e0771f0ef",
+      "name": "Enterprise AE"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "03e27d71-3cc8-486e-8884-2d3185e5586a",
+              "name": "assigned_rep",
+              "value": "Mid-Market AE",
+              "type": "string"
+            },
+            {
+              "id": "78064b4c-a9c7-4db7-b99b-09713d7b81f7",
+              "name": "rep_email",
+              "value": "midmarket-ae@example.com",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1360,
+        80
+      ],
+      "id": "b23814a2-0e55-4731-9cca-9cc728e4bbaa",
+      "name": "Mid-Market AE"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "bb3beb19-2683-4079-a6ba-96a029008b37",
+              "name": "assigned_rep",
+              "value": "SMB Rep",
+              "type": "string"
+            },
+            {
+              "id": "2946f358-2f93-43b3-a4be-665f743ad4b6",
+              "name": "rep_email",
+              "value": "smb-rep@example.com",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1360,
+        260
+      ],
+      "id": "68b845e8-095e-4b83-aab8-687254930efb",
+      "name": "SMB Rep"
     },
     {
       "parameters": {
@@ -236,7 +380,7 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
-        -1344,
+        -1120,
         80
       ],
       "id": "b4d2f5ec-aa8a-42b0-9bbe-3cabfb494070",
@@ -297,7 +441,7 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.4,
       "position": [
-        -1120,
+        -900,
         80
       ],
       "id": "3b04fc9f-43ca-44d4-83d9-8ff67b8a10c9",
@@ -313,7 +457,7 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
       "position": [
-        -896,
+        -680,
         -16
       ],
       "id": "6261a4ea-c0d8-41b7-ad19-03fdc052556f",
@@ -329,7 +473,7 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
       "position": [
-        -896,
+        -680,
         176
       ],
       "id": "5c548f29-2735-40e0-af2c-091e1de9c303",
@@ -340,7 +484,7 @@
       "type": "n8n-nodes-base.merge",
       "typeVersion": 3.2,
       "position": [
-        -656,
+        -460,
         80
       ],
       "id": "dc17c081-aad7-43ae-97ff-1f77d5cd350c",
@@ -356,7 +500,7 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
       "position": [
-        -432,
+        -240,
         80
       ],
       "id": "fd5d32e8-c3b7-4227-9614-07fa49a83260",
@@ -390,7 +534,7 @@
       "main": [
         [
           {
-            "node": "Assign rep",
+            "node": "Route by company size",
             "type": "main",
             "index": 0
           }
@@ -470,7 +614,54 @@
         ]
       ]
     },
-    "Assign rep": {
+    "Route by company size": {
+      "main": [
+        [
+          {
+            "node": "Enterprise AE",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mid-Market AE",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "SMB Rep",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enterprise AE": {
+      "main": [
+        [
+          {
+            "node": "Log enriched lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mid-Market AE": {
+      "main": [
+        [
+          {
+            "node": "Log enriched lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SMB Rep": {
       "main": [
         [
           {

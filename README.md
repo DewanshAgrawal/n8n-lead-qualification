@@ -2,7 +2,7 @@
 
 A self-hosted n8n workflow that takes a website signup, enriches and scores it with an LLM, routes it to the right sales rep, logs it to Google Sheets, alerts that rep, and replies to the lead. Runs on your own machine with Docker.
 
-![Workflow canvas](docs/workflow-canvas-v2.png)
+![Workflow canvas](docs/workflow-canvas-v3.png)
 *The workflow in the n8n editor. The red marks are credentials you connect after importing.*
 
 ## What it does
@@ -10,7 +10,7 @@ A self-hosted n8n workflow that takes a website signup, enriches and scores it w
 1. **Website lead form.** An n8n form collects name, email, company, job title, company size, what the lead wants to solve, phone (optional) and source.
 2. **Log raw lead.** Writes the submission to the `Raw` tab of a Google Sheet. It matches on email, so a resubmission updates the row instead of duplicating it.
 3. **AI enrich and score.** Gemini 2.5 Flash (via OpenRouter, JSON mode) infers the industry, a company size tier, a 0-100 buying intent and fit score, and a one-sentence reason.
-4. **Assign rep.** A Code node routes the lead by company size: 200+ goes to the Enterprise AE, 51-200 to the Mid-Market AE, and smaller companies to the SMB rep. The rep list and rules sit at the top of the node, so they're easy to change.
+4. **Route by company size.** A Switch sends 200+ companies to the Enterprise AE, 51-200 to the Mid-Market AE, and everything smaller to the SMB rep. Each rep node sets the rep's name and email, so changing a rep is a one-field edit.
 5. **Log enriched lead.** Writes the lead, the AI fields and the assigned rep to the `Enriched` tab.
 6. **Hot or nurture?** A score of 70 or more is Hot. Anything lower goes to Nurture.
 7. **Rep alert.** The assigned rep gets the email. Hot leads say "follow up within the hour". Nurture leads say "logged, no action needed". Both include the AI's reasoning.
@@ -58,7 +58,7 @@ docker run -d --name n8n -p 8678:5678 \
 
 **3. Import the workflow.** In n8n, go to Workflows > Import from file and pick `workflows/lead-enrichment-and-routing.json`.
 
-**4. Connect credentials** in the nodes with red marks: Google Sheets OAuth2, Gmail OAuth2 and an OpenRouter API key. In both sheet nodes, pick your spreadsheet and tab, then refresh the column list. Put your team's names and emails in the `REPS` list in the "Assign rep" node. Keys live in n8n's credential store, never in the workflow file.
+**4. Connect credentials** in the nodes with red marks: Google Sheets OAuth2, Gmail OAuth2 and an OpenRouter API key. In both sheet nodes, pick your spreadsheet and tab, then refresh the column list. Put your team's names and emails in the three rep nodes (Enterprise AE, Mid-Market AE, SMB Rep). Keys live in n8n's credential store, never in the workflow file.
 
 For Google OAuth, the redirect URI in Google Cloud must be exactly `http://localhost:8678/rest/oauth2-credential/callback`.
 
@@ -77,7 +77,7 @@ Tested end to end on a local install with Google Sheets, Gmail and OpenRouter co
 
 ## Limitations
 
-- Routing uses company size only. Territory, industry or round-robin within a segment would be extra rules in the same node.
+- Routing uses company size only. Territory, industry or round-robin within a segment would be extra Switch rules.
 - The score has no written rubric. The model judges intent and fit, and the only hard rule is the 70 cut-off. A rubric in the prompt would make scores more consistent.
 - The form is n8n's own. A real site would post to a Webhook node instead.
 
@@ -90,5 +90,5 @@ workflows/lead-enrichment-and-routing.json the workflow (no credentials)
 sample-data/test-leads.csv                 fake leads for testing both branches
 scripts/check_workflow.py                  secret and connection checks for workflow exports
 .github/workflows/check.yml                runs the check on every push
-docs/workflow-canvas-v2.png                   editor screenshot
+docs/workflow-canvas-v3.png                   editor screenshot
 ```
